@@ -20,8 +20,10 @@ jobs:
       - name: Test
         run: uv run --no-sync pytest
       - name: Lint
-        run: uv run --no-sync ruff check src tests
+        run: uv run --no-sync ruff check src tests evaluation dags
       - name: Check formatting
-        run: uv run --no-sync ruff format --check src tests
+        run: uv run --no-sync ruff format --check src tests evaluation dags
       - name: Type check
         run: uv run --no-sync mypy src tests
+      - name: Verify published scores
+        run: uv run --no-sync python evaluation/score.py | diff -u evaluation/scores.md -

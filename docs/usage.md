@@ -2,6 +2,8 @@
 
 [한국어 README](../README.md) · [日本語 README](../README.ja.md)
 
+[v2 Docker · Airflow · API](demo.md) · [평가 / 評価](../evaluation/README.md)
+
 ## 설치와 테스트 / セットアップとテスト
 
 Python 3.11 이상과 [uv](https://docs.astral.sh/uv/)가 필요합니다. 최초 의존성 설치에 네트워크가 필요할 수 있습니다. 테스트는 외부 Elasticsearch·Qdrant 서버와 API 키 없이 실행됩니다.

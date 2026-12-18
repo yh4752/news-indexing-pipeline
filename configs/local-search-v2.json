@@ -1,0 +1,18 @@
+{
+  "es_url": "http://127.0.0.1:29620",
+  "search_index": "reconstructed-rss-search-v2",
+  "qdrant_url": "http://127.0.0.1:29633",
+  "collection": "reconstructed-rss-minilm-384-v2",
+  "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "model_cache": "evidence/private/local-runtime/models",
+  "dimension": 384,
+  "threads": 2,
+  "bm25_limit": 20,
+  "dense_limit": 100,
+  "rrf_constant": 60,
+  "vector_name": null,
+  "named_fusion": true,
+  "title_weight": 1.0,
+  "content_weight": 1.0,
+  "dense_rrf_constant": 60
+}

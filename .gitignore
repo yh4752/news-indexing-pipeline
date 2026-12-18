@@ -23,3 +23,7 @@ evidence/private/
 .venv/
 __pycache__/
 *.py[cod]
+.venv-airflow/
+.airflow/
+*.sqlite3*
+*.db

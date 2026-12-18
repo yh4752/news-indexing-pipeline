@@ -1,0 +1,18 @@
+[
+  {
+    "key": "Demo-1",
+    "query": "昨日の国土交通省の報道発表を教えて",
+    "reference": "2026-12-16T12:00:00+09:00",
+    "plan": {"sources": ["MLIT"], "entities": [], "groups": []},
+    "dates": "{\"status\":\"resolved\",\"start_date\":\"2026-12-15\",\"end_date\":\"2026-12-15\",\"temporal_text\":\"昨日\"}",
+    "gold": ["A"]
+  },
+  {
+    "key": "Demo-2",
+    "query": "昨日の鉄道の運行調査について教えて",
+    "reference": "2026-12-16T12:00:00+09:00",
+    "plan": {"sources": [], "entities": [], "groups": [["鉄道"], ["運行調査"]]},
+    "dates": "{\"status\":\"resolved\",\"start_date\":\"2026-12-15\",\"end_date\":\"2026-12-15\",\"temporal_text\":\"昨日\"}",
+    "gold": []
+  }
+]

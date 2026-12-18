@@ -1,0 +1,20 @@
+{
+  "es_url": "http://elasticsearch:9200",
+  "source_index": "reconstructed-rss-source-v1",
+  "search_index": "reconstructed-rss-search-v1",
+  "qdrant_url": "http://qdrant:6333",
+  "collection": "reconstructed-rss-minilm-384-v1",
+  "model_name": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "model_cache": "/model-cache",
+  "dimension": 384,
+  "namespace": "579b8045-c750-4c09-bb72-8c1c2b466f8e",
+  "chunk_size": 800,
+  "chunk_overlap": 120,
+  "batch_size": 5,
+  "threads": 2,
+  "query": {"query": {"match_all": {}}},
+  "fields": {
+    "article_id": "article_id", "title": "title", "content": "content",
+    "organization": "organization", "published_at": "published_at"
+  }
+}

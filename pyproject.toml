@@ -5,19 +5,30 @@ build-backend = "hatchling.build"
 [project]
 name = "news-rag-reconstruction"
 version = "0.1.0"
-description = "RECONSTRUCTED News RAG indexing core and storage adapters"
+description = "RECONSTRUCTED news indexing and Japanese hybrid search"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "elasticsearch>=9.5,<10",
     "qdrant-client>=1.19,<2",
+    "httpx>=0.28.1,<0.29",
+    "fastembed>=0.7,<1",
+    "fastapi>=0.115,<1",
+    "pydantic>=2.13,<3",
+    "uvicorn>=0.34,<1",
 ]
 
 [dependency-groups]
 dev = [
+    "httpx2>=2.13.1",
     "mypy",
     "pytest",
     "ruff",
+    "types-docker",
+]
+airflow = [
+    "apache-airflow==3.3.2",
+    "apache-airflow-providers-docker==4.6.0",
 ]
 
 [tool.pytest.ini_options]
@@ -35,6 +46,12 @@ select = ["B", "E", "F", "I", "UP"]
 python_version = "3.11"
 strict = true
 files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+# Optional imports may be absent in the core environment. Check real SDK types
+# again in .venv-airflow with the airflow dependency group installed.
+module = ["airflow.*", "pendulum"]
+ignore_missing_imports = true
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/news_rag_reconstruction"]

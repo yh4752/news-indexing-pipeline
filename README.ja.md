@@ -2,7 +2,13 @@
 
 [한국어](README.md) | **日本語**
 
-**公開コード: ニュースのインデックス作成コアと Elasticsearch・Qdrant の保存アダプター**
+**公開再構成版（RECONSTRUCTED）**　差分インデックスの作成・日本語ハイブリッド検索・評価
+
+[日本語138問の検証](evaluation/README.md) · [集計表](evaluation/scores.md) · [Docker デモ](docs/demo.md) · [検索コード](src/news_rag_reconstruction/comparison.py)
+
+正解のある114問で、返した記事のうち正解と一致した割合は **29.4% → 85.8%**。一方、上位10件に正解が入った質問は **114問 → 108問** に減りました。6問で該当記事をすべて除外したため、API の既定値は基準版です。以下の当時の実績とは別に、公開用の環境で測定しました。
+
+## 当時のプロジェクト
 
 ニュース記事を検索に活用するため、**検索用インデックスの構築、キーワード・ベクトル検索、RAG による回答生成**に取り組んだプロジェクトです。繰り返し処理の負担を減らし、新着記事をより早く検索に反映するため、インデックス処理を改善しました。
 <!-- CLM-005: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-014: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-021: USER,RETROSPECTIVE / CONFIRMED; CLM-043: USER / CONFIRMED -->
@@ -18,7 +24,7 @@
 
 > **このリポジトリの範囲**
 >
-> 本人が提示・確認したプロジェクト経験と公開範囲をもとに、AI ツールを活用して**インデックス作成コアとストレージアダプターをあらためて作成・検証**しました。検索・RAG・Graph Search は当時の経験であり、現在の公開コードには含まれていません。以下の設計説明は再構成コードについてのもので、当時の選択理由を断定するものではありません。
+> 本人が確認した経験をもとに、AI を活用してインデックス作成から検索 API までを再実装しました。回答生成と Graph Search は公開実装に含みません。再構成時の設計判断は当時の選択理由と区別します。
 <!-- REC-001, REC-007: RECONSTRUCTED; CLM-014: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-021: USER,RETROSPECTIVE / CONFIRMED; CLM-031: USER,CODE,RETROSPECTIVE / CONFIRMED -->
 
 [プロジェクト構成](#プロジェクト構成) · [課題と対応](#課題と対応) · [現在の公開コード](#現在の公開コード) · [テストと実行](#テストと実行)
@@ -44,8 +50,8 @@ v2 では、繰り返しの取得・処理負担を減らし、新着ニュー�
 
 | 範囲 | 当時のプロジェクト | 現在の公開コード |
 |---|---|---|
-| インデックス作成 | 記事のリインデックスとチャンクベクトルの格納 | **変換コアと ES・Qdrant アダプター** |
-| 検索 | BM25・dense 検索の結合と RRF | 未実装 |
+| インデックス作成 | 記事のリインデックスとチャンクベクトルの格納 | Airflow・Docker・差分処理 |
+| 検索 | BM25・dense 検索の結合と RRF | 日付条件・BM25・dense・RRF・検索 API |
 | RAG | 検索結果をコンテキストとした回答生成 | 未実装 |
 | Graph Search | Neo4j の検索結果を回答コンテキストに利用 | 未実装 |
 <!-- CLM-005: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-014: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-015: USER,RETROSPECTIVE,CODE,PROPOSAL / CONFIRMED; CLM-021: USER,RETROSPECTIVE / CONFIRMED; CLM-031: USER,CODE,RETROSPECTIVE / CONFIRMED; REC-001, REC-007: RECONSTRUCTED -->
@@ -80,6 +86,14 @@ v2 では、繰り返しの取得・処理負担を減らし、新着ニュー�
 
 ## 現在の公開コード
 
+### v2 · RECONSTRUCTED
+
+[Airflow DAG](dags/news_v2.py) → [Docker worker](src/news_rag_reconstruction/index_v2.py) → Elasticsearch + Qdrant → [FastAPI](src/news_rag_reconstruction/search_api.py)
+
+10分ごとに元の ES を確認し、両方の保存に成功した記事 ID を SQLite に記録します。検索では日付条件を両方に適用し、見出しと本文のベクトル検索を統合して BM25 と組み合わせます。[比較条件と限界](evaluation/README.md)
+
+### v1 · バッチ処理の例
+
 記事本文をチャンクに分け、ベクトル point に変換します。埋め込みと point ID はインターフェースとして分離し、アダプターを通して記事と point を保存します。**テスト用ベクトルは意味検索モデルではありません。**
 <!-- REC-001, REC-007: RECONSTRUCTED -->
 
@@ -89,10 +103,10 @@ v2 では、繰り返しの取得・処理負担を減らし、新着ニュー�
 | ES・Qdrant の保存境界 | [storage.py](src/news_rag_reconstruction/storage.py) · [adapters](src/news_rag_reconstruction/adapters/) |
 | バッチ保存と部分失敗 | [batch.py](src/news_rag_reconstruction/batch.py) · [部分失敗テスト](tests/test_batch.py#L133) |
 
-各バッチは変換後、ES、Qdrant の順に保存します。Qdrant の保存に失敗した場合、完了済みの ES 保存は rollback されません。現在のコードは rollback・retry・checkpoint を提供しません。これは現在の再構成における保存順序と失敗境界です。
+各バッチは変換後、ES、Qdrant の順に保存します。Qdrant の保存に失敗した場合、完了済みの ES 保存は rollback されません。この v1 バッチ関数は rollback・retry・checkpoint を提供しません。これは現在の再構成における保存順序と失敗境界です。
 <!-- REC-007: RECONSTRUCTED -->
 
-**現在のコードの設計と限界**
+**v1 バッチの設計と限界**
 
 - 埋め込みとストレージをインターフェースで分離し、外部サービスなしで架空データと代替実装を使って変換や失敗時の挙動を確認できます。
 - 同じ namespace・記事 ID・チャンク番号には同じ point ID を割り当てますが、記事が短くなりチャンク数が減ると、**古いチャンクが Qdrant に残る場合があります。** 記事の更新・削除の同期や古いチャンクの削除は未実装です。
@@ -122,7 +136,7 @@ uv sync --locked --dev
 uv run --no-sync pytest
 ```
 
-初回の依存関係インストールにはネットワーク接続が必要な場合があります。テストには架空の記事、stub、Qdrant のメモリストレージを使うため、API キーや外部サーバーは不要です。2026-11-02 のローカル検証で**テスト75件**、Ruff、mypy が通過しました。実ストレージ統合や検索品質・運用性能の検証を意味するものではありません。
+初回の依存関係インストールにはネットワーク接続が必要な場合があります。テストには架空の記事、stub、Qdrant のメモリストレージを使うため、API キーや外部サーバーは不要です。
 <!-- REC-001, REC-007: RECONSTRUCTED -->
 
 [GitHub Actions の設定](.github/workflows/checks.yml)は push と pull request の際に、Python 3.11 で同じテストと静的解析を実行します。

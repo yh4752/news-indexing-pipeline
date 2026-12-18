@@ -2,7 +2,13 @@
 
 **한국어** | [日本語](README.ja.md)
 
-**공개 코드: 뉴스 인덱싱 코어와 Elasticsearch·Qdrant 저장 어댑터**
+**공개 재구성판(RECONSTRUCTED)**　증분 인덱싱 · 일본어 하이브리드 검색 · 검색 품질 평가
+
+[일본어 138문항 실험](evaluation/README.md) · [집계표](evaluation/scores.md) · [Docker 실습](docs/demo.md) · [검색 코드](src/news_rag_reconstruction/comparison.py)
+
+정답이 있는 114문항에서 반환 기사 중 정답 비율은 **29.4% → 85.8%**로 올랐습니다. 반면 상위 10건 안에 정답을 찾은 질문은 **114개 → 108개**로 줄었습니다. 6문항에서 모든 정답을 걸러내 API 기본값은 기준 버전으로 유지했습니다. 수치는 공개용 재구성 환경에서 관찰한 결과입니다.
+
+## 당시 프로젝트
 
 뉴스 기사를 검색에 활용하기 위해 **검색용 인덱싱, 키워드·벡터 검색, RAG 답변 흐름**을 구축한 프로젝트입니다. 반복 처리의 부담을 줄이고 신규 기사가 검색에 더 빠르게 반영되도록 인덱싱 방식을 개선했습니다.
 <!-- CLM-005: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-014: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-021: USER,RETROSPECTIVE / CONFIRMED; CLM-043: USER / CONFIRMED -->
@@ -18,7 +24,7 @@
 
 > **이 저장소의 범위**
 >
-> 본인이 제시·확인한 프로젝트 경험과 공개 범위를 바탕으로, AI 도구를 활용해 **인덱싱 코어와 저장소 어댑터를 다시 작성·검증**했습니다. 검색·RAG·Graph Search는 당시 경험이며 현재 공개 코드에는 포함되지 않았습니다. 아래의 설계 설명은 재구현 코드에 관한 것으로 당시 선택 이유를 단정하지 않습니다.
+> 본인이 확인한 경험을 바탕으로 AI를 활용해 인덱싱부터 검색 API까지 재구현했습니다. 답변 생성과 Graph Search는 공개 구현에서 제외했습니다. 재구성 과정에서 내린 설계 판단은 당시의 선택 이유와 구분합니다.
 <!-- REC-001, REC-007: RECONSTRUCTED; CLM-014: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-021: USER,RETROSPECTIVE / CONFIRMED; CLM-031: USER,CODE,RETROSPECTIVE / CONFIRMED -->
 
 [프로젝트 구조](#프로젝트-구조) · [문제 해결](#문제-해결) · [현재 코드](#현재-공개-코드) · [테스트](#테스트와-실행)
@@ -44,8 +50,8 @@ v2는 반복 조회·처리의 부담을 줄이고 신규 뉴스가 검색에 �
 
 | 범위 | 당시 프로젝트 | 현재 공개 코드 |
 |---|---|---|
-| 인덱싱 | 기사 리인덱싱 및 청크 벡터 적재 | **변환 코어와 ES·Qdrant 어댑터** |
-| 검색 | BM25·dense 검색 결합 및 RRF | 미구현 |
+| 인덱싱 | 기사 리인덱싱 및 청크 벡터 적재 | Airflow·Docker·증분 처리 |
+| 검색 | BM25·dense 검색 결합 및 RRF | 날짜 조건·BM25·dense·RRF·검색 API |
 | RAG | 검색 결과를 문맥으로 답변 생성 | 미구현 |
 | Graph Search | Neo4j 조회 결과를 답변 문맥에 활용 | 미구현 |
 <!-- CLM-005: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-014: USER,CODE,RUNTIME,RETROSPECTIVE / CONFIRMED; CLM-015: USER,RETROSPECTIVE,CODE,PROPOSAL / CONFIRMED; CLM-021: USER,RETROSPECTIVE / CONFIRMED; CLM-031: USER,CODE,RETROSPECTIVE / CONFIRMED; REC-001, REC-007: RECONSTRUCTED -->
@@ -80,6 +86,14 @@ v2는 반복 조회·처리의 부담을 줄이고 신규 뉴스가 검색에 �
 
 ## 현재 공개 코드
 
+### v2 · RECONSTRUCTED
+
+[Airflow DAG](dags/news_v2.py) → [Docker worker](src/news_rag_reconstruction/index_v2.py) → Elasticsearch + Qdrant → [FastAPI](src/news_rag_reconstruction/search_api.py)
+
+10분마다 원본 ES를 확인하고, 두 저장소에 모두 쓰기를 마친 기사 ID를 SQLite에 기록합니다. 검색 시 양쪽에 날짜 조건을 적용하고 제목·본문 벡터 검색 순위를 통합해 BM25와 결합합니다. [비교 조건과 한계](evaluation/README.md)
+
+### v1 · 배치 처리 예시
+
 현재 구현은 기사 본문을 청크로 나누고 벡터 포인트로 변환합니다. 임베딩과 point ID는 인터페이스로 분리했으며, 어댑터를 통해 기사와 포인트를 저장합니다. **테스트용 벡터는 의미 검색 모델이 아닙니다.**
 <!-- REC-001, REC-007: RECONSTRUCTED -->
 
@@ -89,10 +103,10 @@ v2는 반복 조회·처리의 부담을 줄이고 신규 뉴스가 검색에 �
 | ES·Qdrant 저장 경계 | [storage.py](src/news_rag_reconstruction/storage.py) · [adapters](src/news_rag_reconstruction/adapters/) |
 | 배치 저장과 부분 실패 | [batch.py](src/news_rag_reconstruction/batch.py) · [부분 실패 테스트](tests/test_batch.py#L133) |
 
-배치는 변환 뒤 ES, Qdrant 순서로 저장합니다. Qdrant 저장이 실패하면 이미 끝난 ES 저장은 되돌리지 않으며, 현재 코드는 rollback·retry·checkpoint를 제공하지 않습니다. 이 저장 순서와 실패 경계는 현재 재구현의 선택입니다.
+배치는 변환 뒤 ES, Qdrant 순서로 저장합니다. Qdrant 저장이 실패하면 이미 끝난 ES 저장은 되돌리지 않으며, 이 v1 배치 함수는 rollback·retry·checkpoint를 제공하지 않습니다. 이 저장 순서와 실패 경계는 현재 재구현의 선택입니다.
 <!-- REC-007: RECONSTRUCTED -->
 
-**현재 코드의 설계와 한계**
+**v1 배치의 설계와 한계**
 
 - 임베딩과 저장소를 인터페이스로 분리해, 외부 서비스 없이 가상의 데이터와 대체 구현으로 변환·실패 경계를 확인할 수 있습니다.
 - 같은 namespace·기사 ID·청크 번호에 같은 point ID를 부여하지만, 기존 기사 내용이 짧아져 청크가 줄면 **이전 청크가 Qdrant에 남을 수 있습니다.** 기사 수정·삭제 동기화와 오래된 청크 정리는 구현하지 않았습니다.
@@ -123,7 +137,7 @@ uv sync --locked --dev
 uv run --no-sync pytest
 ```
 
-초기 의존성 설치에는 네트워크가 필요할 수 있습니다. 테스트는 가상 기사, stub, Qdrant 메모리 저장소를 사용하며 API 키나 외부 서버가 필요하지 않습니다. 2026-11-02 로컬 검증에서 **75개 테스트**, Ruff, mypy가 통과했습니다. 실제 저장소 통합이나 검색 품질·운영 성능의 검증을 뜻하지는 않습니다.
+초기 의존성 설치에는 네트워크가 필요할 수 있습니다. 테스트는 가상 기사, stub, Qdrant 메모리 저장소를 사용하며 API 키나 외부 서버가 필요하지 않습니다.
 <!-- REC-001, REC-007: RECONSTRUCTED -->
 
 [GitHub Actions 설정](.github/workflows/checks.yml)은 push와 pull request에서 Python 3.11로 같은 테스트와 정적 검사를 실행합니다.

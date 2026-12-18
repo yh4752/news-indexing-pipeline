@@ -36,7 +36,7 @@
 - Graph Search では Neo4j の検索結果を LLM の回答コンテキストに含めました。共通の出力形式がどの層にあったかは未確定です。
 <!-- CLM-052: USER,CODE,PROPOSAL,RETROSPECTIVE / UNRESOLVED; CLM-017: USER,CODE,PROPOSAL / PROBABLE; CLM-018: CODE,PROPOSAL,RETROSPECTIVE / UNRESOLVED; CLM-031: USER,CODE,RETROSPECTIVE / CONFIRMED; CLM-072: USER / CONFIRMED; CLM-073: USER,CODE,PROPOSAL,RETROSPECTIVE / PROBABLE -->
 
-## 現在: 再構成したインデックス作成コア
+## v1 · RECONSTRUCTED
 
 ![現在のコードのバッチ内順序: 記事入力、チャンクとテスト用ベクトル生成、ES 保存、Qdrant point 保存](../assets/diagrams/reconstructed-flow.ja.svg)
 
@@ -70,4 +70,10 @@ ES の bulk リクエストでは項目ごとに成功と失敗が混在する�
 これは当時の運用方針ではなく、**現在の再構成コードの契約**です。[関連テスト](../tests/test_batch.py#L133)
 <!-- REC-007: RECONSTRUCTED -->
 
-実際の埋め込み HTTP 呼び出し、Airflow、差分処理、検索 API、RAG 回答生成と Graph Search は現在の公開コードの範囲外です。
+## v2 · RECONSTRUCTED
+
+Source ES → DockerOperator → Search ES + Qdrant → SQLite
+
+10分間隔で起動し、処理済みの ID をスキップします。SQLite は Docker ボリュームに置きます。途中で失敗した場合は次回に再処理できますが、両ストレージへの書き込みは単一のトランザクションではありません。編集・削除の同期は対象外です。
+
+検索 API は日付を両方の検索に適用し、記事単位で順位を統合します。回答生成と Graph Search は含みません。[評価](../evaluation/README.md) · [実行手順](demo.md)

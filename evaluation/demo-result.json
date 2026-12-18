@@ -1,0 +1,63 @@
+{
+  "status": "RECONSTRUCTED",
+  "date": "2026-12-18",
+  "dataset": "synthetic",
+  "worker_batches": [
+    {
+      "source_ids_scanned": 3,
+      "completed_skipped": 0,
+      "duplicate_ids_skipped": 0,
+      "batches_completed": 1,
+      "articles_written": 3,
+      "points_written": 3,
+      "embedding_texts": 6
+    },
+    {
+      "source_ids_scanned": 3,
+      "completed_skipped": 3,
+      "duplicate_ids_skipped": 0,
+      "batches_completed": 0,
+      "articles_written": 0,
+      "points_written": 0,
+      "embedding_texts": 0
+    }
+  ],
+  "dag_test": {
+    "dag_id": "reconstructed_v2_indexing",
+    "run_type": "manual",
+    "state": "success",
+    "batch": {
+      "source_ids_scanned": 3,
+      "completed_skipped": 3,
+      "duplicate_ids_skipped": 0,
+      "batches_completed": 0,
+      "articles_written": 0,
+      "points_written": 0,
+      "embedding_texts": 0
+    }
+  },
+  "search_es": [
+    "A",
+    "B",
+    "C"
+  ],
+  "qdrant_article_ids": [
+    "A",
+    "B",
+    "C"
+  ],
+  "query": "昨日の国土交通省の報道発表を教えて",
+  "api_article_ids": {
+    "plain": [
+      "A",
+      "B"
+    ],
+    "baseline": [
+      "A",
+      "B"
+    ],
+    "enhanced": [
+      "A"
+    ]
+  }
+}

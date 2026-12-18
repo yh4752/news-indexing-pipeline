@@ -1,0 +1,45 @@
+name: news-search-public-demo
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.5.1
+    mem_limit: 640m
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.ml.enabled: "false"
+      ingest.geoip.downloader.enabled: "false"
+      ES_JAVA_OPTS: "-Xms192m -Xmx192m -XX:ActiveProcessorCount=2"
+    ports: ["127.0.0.1:29620:9200"]
+    volumes: ["es:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9200/_cluster/health?wait_for_status=yellow"]
+      interval: 5s
+      timeout: 8s
+      retries: 30
+  qdrant:
+    image: qdrant/qdrant:v1.19.1
+    ports: ["127.0.0.1:29633:6333"]
+    volumes: ["qd:/qdrant/storage"]
+  index:
+    profiles: [worker]
+    mem_limit: 768m
+    environment:
+      HF_HUB_OFFLINE: "1"
+    image: news-rag-worker:jp-public-v2
+    build: .
+    entrypoint: ["/app/.venv/bin/python", "-m", "news_rag_reconstruction.index_v2"]
+    command: ["--config", "/config/job.json", "--state-dir", "/state/worker"]
+    volumes:
+      - ./configs/local-indexing-v2.json:/config/job.json:ro
+      - ./evidence/private/local-runtime/models:/model-cache:ro
+      - state:/state
+volumes:
+  es:
+  qd:
+  state:
+    name: news-search-public-demo_state
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DEMO_SUBNET:-10.241.76.0/27}

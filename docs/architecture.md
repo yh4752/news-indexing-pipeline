@@ -36,7 +36,7 @@
 - Graph Search에서는 Neo4j 조회 결과를 LLM 답변 문맥에 넣었습니다. Graph 결과의 공통 출력 계약이 어느 계층에 있었는지는 확인되지 않았습니다.
 <!-- CLM-052: USER,CODE,PROPOSAL,RETROSPECTIVE / UNRESOLVED; CLM-017: USER,CODE,PROPOSAL / PROBABLE; CLM-018: CODE,PROPOSAL,RETROSPECTIVE / UNRESOLVED; CLM-031: USER,CODE,RETROSPECTIVE / CONFIRMED; CLM-072: USER / CONFIRMED; CLM-073: USER,CODE,PROPOSAL,RETROSPECTIVE / PROBABLE -->
 
-## 현재: 재구현한 인덱싱 코어
+## v1 · RECONSTRUCTED
 
 ![현재 코드의 배치 내 순서: 기사 입력, 청크와 테스트 벡터 생성, ES 기사 저장, Qdrant point 저장](../assets/diagrams/reconstructed-flow.svg)
 
@@ -70,4 +70,10 @@ ES의 bulk 요청은 항목별로 성공·실패가 섞일 수 있으므로 ES �
 이 동작은 당시 운영 정책을 의미하지 않는 **현재 재구현 코드의 계약**입니다. [관련 테스트](../tests/test_batch.py#L133)
 <!-- REC-007: RECONSTRUCTED -->
 
-실제 embedding HTTP 호출, Airflow, 증분 처리, 검색 API, RAG 답변 생성과 Graph Search는 현재 공개 코드의 범위 밖입니다.
+## v2 · RECONSTRUCTED
+
+Source ES → DockerOperator → Search ES + Qdrant → SQLite
+
+10분 간격으로 실행하고 처리 완료한 ID는 건너뜁니다. SQLite는 Docker 볼륨에 둡니다. 중단 시 미완료 기사를 재처리할 수 있지만 두 저장소 쓰기는 단일 트랜잭션이 아닙니다. 수정·삭제는 동기화하지 않습니다.
+
+검색 API는 두 저장소에 날짜를 적용해 기사 단위로 순위를 합칩니다. 답변 생성과 Graph Search는 포함하지 않습니다. [평가](../evaluation/README.md) · [실습](demo.md)
